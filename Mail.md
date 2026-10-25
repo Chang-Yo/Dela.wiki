@@ -9,20 +9,20 @@
 | 最后验证 | 2026-09-15 |
 | 证据等级 | A（官方参数 + Dela 实测） |
 
-交大邮箱支持标准 IMAP/SMTP，不需要申请 scope，也不需要 OAuth。它是个人工具里最稳的数据源之一：协议成熟、客户端库多、行为可预期。
+交大邮箱支持标准 IMAP/SMTP，不需要 scope 或 OAuth。协议成熟，客户端库多，行为相对稳定，适合作为个人工具的数据源。
 
-**TL;DR**
+## 要点
 
-- 能拿到：文件夹、邮件头、正文、附件、已读/旗标、草稿、已发送。
-- 需要：`jAccount 账号@sjtu.edu.cn` + 邮箱密码。
+- 可获取：文件夹、邮件头、正文、附件、已读与旗标、草稿、已发送。
+- 前置：`jAccount 账号@sjtu.edu.cn` 和邮箱密码。
 - 服务器：IMAP `mail.sjtu.edu.cn:993`（SSL），SMTP `mail.sjtu.edu.cn:465`（SSL）。
-- 最大的坑：UIDVALIDITY 变了必须清缓存；UID 不是 sequence number；读正文不要顺手标已读。
+- 注意：UIDVALIDITY 变化后必须清缓存；UID 与 sequence number 不同；读取正文时不要顺便标为已读。
 
 ---
 
 ## 1. 数据清单
 
-| 对象 | 能拿到什么 | 说明 |
+| 对象 | 内容 | 说明 |
 | --- | --- | --- |
 | 文件夹 | path、名称、特殊用途（`\Inbox`/`\Sent`/`\Drafts`/`\Trash`）、总数、未读数 | `LIST` + `STATUS` |
 | 邮件头 | UID、Message-ID、主题、发件人、收件人、抄送、日期、大小、旗标 | `FETCH ENVELOPE` |
@@ -32,7 +32,7 @@
 | 发信 | SMTP 发送、保存到已发送 | `SMTP` + `APPEND` |
 | 草稿 | 本地草稿；服务器草稿箱 | Dela 用本地草稿；服务器 `\Drafts` 会被一次性清空（真删、不可恢复，需用户确认） |
 
-拿不到的：
+无法获取：
 
 - 别人邮箱的邮件。
 - 服务器端「已读回执」的可靠状态（取决于对方客户端）。
@@ -45,7 +45,7 @@
 | 项 | 值 |
 | --- | --- |
 | 邮箱地址 | `<jAccount>@sjtu.edu.cn` |
-| 密码 | 邮箱密码。若你改过邮箱密码，用改后的；不要假设它永远等于 jAccount 登录密码。`[官方/实测]` |
+| 密码 | 邮箱密码。修改过邮箱密码时使用新密码；不要假设它始终与 jAccount 登录密码相同。`[官方/实测]` |
 | IMAP | `mail.sjtu.edu.cn`，端口 `993`，SSL/TLS |
 | SMTP | `mail.sjtu.edu.cn`，端口 `465`，SSL/TLS |
 | 第三方邮箱 | 自填 IMAP/SMTP host/port；同一套代码可复用 |
@@ -145,7 +145,7 @@ async function readBody(client: ImapFlow, uid: number, part: string) {
 // 调用：const html = await readBody(client, message.uid, textPart.part);
 ```
 
-- 用 `BODY.PEEK` 语义读取，避免「读信就标已读」。不同库的 `download` 默认行为可能不同，确认你的库不会顺手设置 `\Seen`。
+- 用 `BODY.PEEK` 语义读取，避免读取正文时自动标记已读。不同库的 `download` 默认行为可能不同，应确认库不会设置 `\Seen`。
 - 正文设上限（Dela 用 2 MB）；超长邮件截断并提示。
 - HTML 邮件要清洗；远程图片默认不加载（隐私/跟踪像素）。
 
@@ -257,11 +257,11 @@ if (sent) await client.append(sent.path, rawMessage, ['\\Seen']);
 
 ---
 
-## 7. 坑
+## 7. 常见问题
 
 1. **UIDVALIDITY 变了不清缓存**：UID 会指向错误的邮件。必须清空该文件夹重同步。
 2. **用 sequence number 当主键**：删除/移动后全部错位。始终用 UID。
-3. **读正文顺手标已读**：确认库用 `BODY.PEEK`；需要已读时显式 `STORE \Seen`。
+3. **读取正文时误标已读**：确认库使用 `BODY.PEEK`；需要标记已读时显式执行 `STORE \Seen`。
 4. **盲信服务器未读数**：服务器计数可能包含其他客户端的状态，或延迟更新。以本地 `\Seen` 为准，定期校正。
 5. **全量同步整个邮箱**：几万封邮件会拖垮。用最近窗口 + 按需拉取。
 6. **中文附件名乱码**：RFC 2231/2047 编码，用库解析。
@@ -270,7 +270,7 @@ if (sent) await client.append(sent.path, rawMessage, ['\\Seen']);
 9. **SMTP 成功但 APPEND 失败**：邮件已发出，不能报失败；给 warning。
 10. **重复保存已发送**：先按 `Message-ID` 去重。
 11. **草稿箱/已删除文件夹**：不同服务器行为不同；如果做本地草稿，就不要同时同步服务器草稿箱，避免两套状态打架。
-12. **密码不是 jAccount 密码**：改过邮箱密码后用新密码；不要假设两者永远同步。
+12. **邮箱密码与 jAccount 密码可能不同**：修改过邮箱密码后使用新密码；不要假设两者始终同步。
 
 ---
 
@@ -327,4 +327,4 @@ try {
 
 ## 变更记录
 
-- 2026-10-25：首版。基于 Dela 邮件模块重写，补 UIDVALIDITY、同步窗口、MIME、发信与常见坑。
+- 2026-10-25：首版。基于 Dela 邮件模块重写，补充 UIDVALIDITY、同步窗口、MIME、发信和常见问题。

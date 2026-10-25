@@ -9,14 +9,14 @@
 | 最后验证 | 2026-10-25 |
 | 证据等级 | B（官方文档；未逐接口实测） |
 
-Open API 是交大官方开放平台，覆盖身份、组织、教学、邮件、文件、通知、校园卡、财务、日历、条码、电子签章等。它是**正式应用**的首选，也是个人开发者最容易被 clientId 卡住的地方。
+Open API 是交大官方开放平台，覆盖身份、组织、教学、邮件、文件、通知、校园卡、财务、日历、条码和电子签章等能力。正式应用优先使用这一层；个人开发者最常卡在 clientId 申请。
 
-**TL;DR**
+## 要点
 
 - Base URL：`https://api.sjtu.edu.cn/v1`
-- 认证：OAuth 2.0，`Authorization: Bearer <access_token>`（也支持 `access_token` query/body）。
-- 能拿到什么：取决于 scope 和接口；Profile、Enterprise、Education、Task、Mail、File、Notification、Finance、Card、Unicode、Barcode、Calendar、Signature。
-- 最大的坑：没有 clientId 什么都做不了；有些接口文档写了但**尚未实现**（考试、GPA）；分页/错误结构和普通 REST 不一样。
+- 认证：OAuth 2.0，使用 `Authorization: Bearer <access_token>`；也支持查询参数或请求体中的 `access_token`。
+- 可获取：取决于 scope 和接口，包括 Profile、Enterprise、Education、Task、Mail、File、Notification、Finance、Card、Unicode、Barcode、Calendar、Signature。
+- 注意：没有 clientId 就无法调用；部分接口文档已列出但尚未实现（考试、GPA）；分页和错误结构与常规 REST 不同。
 
 ---
 
@@ -195,14 +195,14 @@ curl 'https://api.sjtu.edu.cn/v1/me/circles?pageToken=3A4bz-e&limit=5' \
 
 ---
 
-## 6. 坑
+## 6. 常见问题
 
 1. **没有 clientId 就无从开始**：先确认你能不能拿到，再设计功能。
-2. **scope 不是「申请了就全有」**：每个接口支持的授权方式不同；有的只支持 Authorization Code，有的支持 Client Credentials。
-3. **文档写了不等于实现**：考试、GPA 明确「尚未实现」。
-4. **`errno` 而不是 HTTP 状态**：HTTP 200 也可能是业务错误。
-5. **分页不是 `page`**：用 `limit`/`start`/`pageToken`。
-6. **时间戳是秒**：不是毫秒。
+2. **scope 需要逐项确认**：每个接口支持的授权方式不同；有的只支持 Authorization Code，有的支持 Client Credentials。
+3. **文档列出不等于已经实现**：考试、GPA 明确标注「尚未实现」。
+4. **错误信息在 `errno` 中**：HTTP 200 也可能是业务错误。
+5. **分页使用 `limit`、`start` 或 `pageToken`**：没有 `page` 参数。
+6. **时间戳单位为秒**：不使用毫秒。
 7. **URL/参数大小写敏感**：`access_token`、`pageToken` 别写错。
 8. **`/v1/profile/{account}` 不对外开放**：只能读本人。
 9. **Token 放 query 会进日志**：优先 `Authorization` 头。

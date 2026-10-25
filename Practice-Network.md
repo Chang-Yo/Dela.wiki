@@ -1,12 +1,12 @@
 # 分页、限流与错误
 
-校园接口的差异，很大一部分不在字段，而在这三件事：**怎么翻页、怎么限流、错了怎么判断**。这页把五个平台的模式抽出来，一次讲清楚；各平台页只写自己的差异。
+校园接口的差异主要集中在三处：翻页、限流和错误判断。这页归纳五个平台的通用模式，各平台页只写差异。
 
 相关：[Canvas](Canvas)、[Timetable](Timetable)、[Shuiyuan](Shuiyuan)、[Classroom-Video](Classroom-Video)、[Open API](Open-API)。
 
 ## 1. 五种分页
 
-| 平台 | 分页方式 | 关键字段 | 坑 |
+| 平台 | 分页方式 | 关键字段 | 注意 |
 | --- | --- | --- | --- |
 | Canvas | `Link` 响应头 | `rel="next"`、`rel="last"` | `per_page` 被限制为 50；必须跟随 Link |
 | Open API | `limit` + `start` 或 `pageToken` | `nextToken`、`total` | `start` 和 `pageToken` 同时给时忽略 `pageToken` |
@@ -71,9 +71,9 @@ async function listAll<T>(
 
 ---
 
-## 2. 空响应 vs 错误
+## 2. 空响应与错误
 
-校园接口最容易被误判的，不是 500，而是「看起来成功但没数据」。
+校园接口比 500 更容易误判的情况，是「看起来成功但没有数据」。
 
 | 表现 | 可能含义 | 处理 |
 | --- | --- | --- |
@@ -193,7 +193,7 @@ async function withRetry<T>(
 
 ---
 
-## 7. 坑清单
+## 7. 常见问题
 
 1. `per_page` 被静默限制：不要相信请求参数，跟 `Link`。
 2. 自己拼 `page`：可能和站点的 page 起点不一致（水源 `page=1` 是首页，more URL 从 page=0 起算）。

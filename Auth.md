@@ -11,21 +11,21 @@
 
 > 本页官方结论统一于 2026-10-25 核对；下面不再逐条重复日期。
 
-交大的登录分两条完全不同的路：
+交大的登录方式主要有三类：
 
-- **OAuth 2.0 / OIDC**：给正式应用用的。你需要 `clientId`/`clientSecret`，要单位/教职工申请。
-- **校园 Web 会话**：给个人工具用的。你让用户在受控窗口里登录一次，拿目标站点的 Cookie 调它自己的接口。Dela 的课表、课堂视频走这条。
-- **普通授权 + 站点自己的 API Key**：水源是特例。授权窗只负责登录，数据面用 User API Key（`User-Api-Key` 头），不是 Cookie 直调。详见[水源社区](Shuiyuan)。
+- **OAuth 2.0 / OIDC**：面向正式应用。需要 `clientId` 和 `clientSecret`，由单位或教职工申请。
+- **校园 Web 会话**：面向个人工具。用户在受控窗口中登录一次，后续请求带目标站点的 Cookie。Dela 的课表和课堂视频使用这种方式。
+- **普通授权 + 站点自己的 API Key**：水源是特例。授权窗口只负责登录，数据面使用 User API Key（`User-Api-Key` 头），不通过 Cookie 直调。详见[水源社区](Shuiyuan)。
 
-先选路径：
+选择方式：
 
-| 你的场景 | 走哪条 | 需要什么 |
+| 场景 | 方式 | 需要什么 |
 | --- | --- | --- |
-| 做正式网站/应用，要用户授权 | OAuth 2.0 / OIDC | clientId、clientSecret、scope、回调地址 |
-| 做个人工具，读课表/录像 | 校园 Web 会话 | 一个持久 Session、一个登录窗口、探活接口 |
-| 做水源阅读器/搜索 | User API Key（授权窗登录后绑定） | 站点书面许可 + `read` key |
-| 只读本人邮件 | 标准协议 | 邮箱地址 + 密码 |
-| 做实验室/社团应用，要校园数据 | OAuth + Open API | 单位挂靠、scope 审批 |
+| 正式网站或应用，需要用户授权 | OAuth 2.0 / OIDC | clientId、clientSecret、scope、回调地址 |
+| 个人工具，读取课表或录像 | 校园 Web 会话 | 一个持久 Session、一个登录窗口、探活接口 |
+| 水源阅读器或搜索 | User API Key（授权窗登录后绑定） | 站点书面许可和 `read` key |
+| 读取本人邮件 | 标准协议 | 邮箱地址和密码 |
+| 实验室或社团应用，需要校园数据 | OAuth + Open API | 单位挂靠、scope 审批 |
 
 ---
 
@@ -143,7 +143,7 @@ scope 有两种写法：名字（`basic essential`）或位值相加（`3`）。
 2. 服务大厅 → 信息服务 → 其他 → **jAccount 接口申请**。
 3. 填应用名称、用途、部署地址、回调地址、需要的 scope。
 4. 提交给部门领导审核，通过后网络信息中心处理，约 3 个工作日。
-5. 拿到 `clientId` 和 48 字符的 `clientSecret`。
+5. 取得 `clientId` 和 48 字符的 `clientSecret`。
 6. 增加 scope 发邮件给 `gwang@sjtu.edu.cn`，附 appId 和新增 scope 代码。`[官方]`
 
 公开页面的服务对象写的是**部门、教职工**。学生个人通常拿不到；需要老师、实验室、社团或院系挂靠。不要用别人的 clientId/secret，也不要把它写进前端或公开仓库。
@@ -166,11 +166,11 @@ scope 有两种写法：名字（`basic essential`）或位值相加（`3`）。
 
 ### 为什么需要
 
-`i.sjtu.edu.cn`、`v.sjtu.edu.cn`、水源、Pan 这些站点，登录入口都是 jAccount SSO，但它们**不是你的 OAuth 应用**。你不需要 clientId，也不能拿 OAuth Token 去调它们。正确做法是：
+`i.sjtu.edu.cn`、`v.sjtu.edu.cn`、水源和 Pan 的登录入口都是 jAccount SSO，但这些站点不是你的 OAuth 应用。你不需要 clientId，也不能用 OAuth Token 调用它们。做法是：
 
-> 让真实用户在独立、持久的浏览器 Session 里完成一次 jAccount 登录，然后带着目标站点种下的 Cookie 调它的 JSON 接口。
+> 让真实用户在独立、持久的浏览器 Session 中完成一次 jAccount 登录，再带目标站点的 Cookie 调用其 JSON 接口。
 
-这和「让用户自己打开浏览器登录，然后复制 Cookie 给你」是同一件事，只是把窗口放进了你的应用里，凭据不经过剪贴板。
+这与「用户自己打开浏览器登录，然后复制 Cookie 给你」相同，只是把登录窗口放进了应用，凭据不经过剪贴板。
 
 ### Cookie 模型
 
@@ -185,7 +185,7 @@ scope 有两种写法：名字（`basic essential`）或位值相加（`3`）。
 Cookie 的 `Domain` 决定它能被哪些子域带上。校园 SSO 的 Cookie 可能覆盖多个子域（以实际 Cookie 为准），但每个站点仍会种自己的会话 Cookie。`[推断]`
 
 > [!WARNING]
-> 水源是特例：数据面用 User API Key，不是 Cookie 直调；而且水源协议要求非官方客户端/脚本/API/RSS 访问**事先取得书面许可**。没有许可不要发布第三方客户端，否则可能封号。详见[水源社区](Shuiyuan)。
+> 水源是特例：数据面使用 User API Key，不通过 Cookie 直调。水源协议要求非官方客户端、脚本、API 或 RSS 访问事先取得书面许可。没有许可不要发布第三方客户端，否则可能封号。详见[水源社区](Shuiyuan)。
 
 ### 登录窗模式
 
@@ -235,12 +235,12 @@ Dela 的做法（`src/main/campus.ts`，可作参考）：
 
 ---
 
-## 三、常见坑
+## 三、常见问题
 
 1. **把 OAuth 当成万能钥匙**：OAuth Token 不能调 i.sjtu/v.sjtu 的 Web 接口。它们是两套体系。
 2. **把 401 当成 Token 失效**：Canvas 的单课 401 可能是无权限；校园站点也可能只是当前资源不可见。先探活，再决定是否重新登录。
-3. **把空列表当成没数据**：课堂视频未登录时返回空列表/空响应，不是 401。必须先调 `authority/me`。
-4. **脚本化验证码**：jAccount 登录含验证码，还有扫码/短信。正确做法是人工登录；不要存密码，不要做验证码识别。
+3. **把空列表当成没数据**：课堂视频未登录时返回空列表或空响应，不返回 401。必须先调用 `authority/me`。
+4. **脚本化验证码**：jAccount 登录包含验证码，也支持扫码和短信。应让用户人工登录；不要保存密码，也不要做验证码识别。
 5. **把 Cookie 放进 URL 或日志**：Cookie 是凭据；只能放在请求头/Cookie Jar 里。
 6. **假设 SSO 登出会全局登出**：jAccount 登出只影响当前应用。
 7. **把 clientSecret 放进前端**：OAuth 授权码换 Token 必须在后端做；桌面/移动应用也应把 secret 放在主进程或服务端，不暴露给渲染层。
@@ -300,7 +300,7 @@ curl 'https://api.sjtu.edu.cn/v1/me/profile' \
 ### 4. 校园会话的请求形状
 
 ```ts
-// 伪代码：关键在“复用同一个 Session”，不是每次新建
+// 伪代码：复用同一个 Session，不要每次新建
 const session = await getPersistentCampusSession();
 const response = await session.fetch('https://i.sjtu.edu.cn/kbcx/xskbcx_cxXsgrkb.html?gnmkdm=N2151', {
   method: 'POST',

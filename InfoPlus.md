@@ -9,14 +9,14 @@
 | 最后验证 | 2026-10-25 |
 | 证据等级 | B（官方 API Reference；未逐接口实测） |
 
-InfoPlus 是交我办背后的流程/表单平台。它管的是「流程实例、待办任务、表单数据、附件、通知、导出」，不是通用校园数据 API。
+InfoPlus 是交我办背后的流程与表单平台，负责流程实例、待办任务、表单数据、附件、通知和导出。它不是通用校园数据 API。
 
-**TL;DR**
+## 要点
 
 - Base：`https://form.sjtu.edu.cn/infoplus/apis/v2/`（测试环境用 `v2d/`）
-- 认证：OAuth 2.0；授权码/隐式拿 **User Token**，客户端凭据拿 **System Token**。
-- 能拿到：用户可办应用、待办/在办/已办、流程详情/表单数据、附件、通知、导出、组织/岗位/权限、统计。
-- 最大的坑：User Token 和 System Token 不能互相替代；语法正确的调用也可能 HTTP 200 + `errno != 0`；没有 App/租户权限什么都看不到。
+- 认证：OAuth 2.0。授权码或隐式模式取得 **User Token**，客户端凭据取得 **System Token**。
+- 可获取：用户可办应用、待办/在办/已办、流程详情与表单数据、附件、通知、导出、组织/岗位/权限、统计。
+- 注意：User Token 和 System Token 不能互相替代；语法正确的调用也可能返回 HTTP 200 和 `errno != 0`；没有 App 或租户权限时无法读取数据。
 
 ---
 
@@ -168,7 +168,7 @@ InfoPlus 的写操作会改变真实业务流程，比读接口危险得多。
 | `POST /me/processes` 标记全部抄送已读 | 批量改变已读状态 | 范围 | 不可撤销 |
 
 > [!WARNING]
-> 写操作要用户逐次确认；不要做「自动办理」「批量同意」「后台重放」。失败时先查流程/任务状态，确认是否已经生效，再决定是否重试——任务只能办理一次，盲目重试可能产生错误或重复副作用。
+> 写操作要用户逐次确认；不要做「自动办理」「批量同意」「后台重放」。失败时先查流程或任务状态，确认是否已经生效，再决定是否重试。任务只能办理一次，盲目重试可能产生错误或重复副作用。
 
 ### Admin / Triple / Grant / Stats / Tenant / Entrust / Thing
 
@@ -236,7 +236,7 @@ InfoPlus 的写操作会改变真实业务流程，比读接口危险得多。
 
 ## 7. 申请现实
 
-InfoPlus 不是「有 jAccount 就能调」：
+仅有 jAccount 不足以调用 InfoPlus：
 
 1. 按[应用管理规范](https://developer.sjtu.edu.cn/form/standard/application.html)创建/申请 InfoPlus App。
 2. 在开发环境拿 App ID/Secret。
@@ -249,15 +249,15 @@ InfoPlus 不是「有 jAccount 就能调」：
 
 ---
 
-## 8. 坑
+## 8. 常见问题
 
 1. **HTTP 200 不等于成功**：看 `errno`/`ecode`。
 2. **User/System Token 混用**：`/me/*` 只认 User；`/user/{id}/*` 要 System + `sys_` scope。
-3. **`start` 从 0 开始**：不是 1。
+3. **`start` 从 0 开始**。
 4. **`v2` vs `v2d`**：`v2d` 是测试数据；不要拿测试数据当正式。
 5. **App 类型决定权限范围**：Workflow App 只能发起该流程；Enterprise App 限定租户。
 6. **`includeExecutors` 最多 50 人**：多于 50 只返回前 50，顺序不可预测。
-7. **统计有 2 分钟缓存**：不是实时。
+7. **统计结果有 2 分钟缓存**：非实时数据。
 8. **表单数据有生命周期**：不要在错误阶段读写；见官方 FormData 文档。
 9. **写流程要用户确认**：发起/办理/终止都是真实业务动作。
 10. **委托只支持办理，不支持发起**：`app` + `from`/`to` 时间区间。

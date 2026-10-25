@@ -10,15 +10,15 @@
 | 证据等级 | A（实测；站点为 Discourse 2026.5） |
 
 > [!WARNING]
-> 水源社区协议明确：**未经社区书面许可，用户不得使用非官方认可的客户端、脚本等访问方式**访问社区服务、下载内容，也不得授权/协助第三方获取平台数据。User API Key 是 Discourse 的授权机制，不等于站点许可。做第三方客户端前，先取得书面许可；否则账号可能被封禁。这份页面只记录技术事实，不构成合规建议。
+> 水源社区协议明确：**未经社区书面许可，用户不得使用非官方认可的客户端、脚本等访问方式**访问社区服务、下载内容，也不得授权/协助第三方获取平台数据。User API Key 是 Discourse 的授权机制，不等于站点许可。开发第三方客户端前，应先取得书面许可，否则账号可能被封禁。本页只记录技术事实，不构成合规建议。
 
-水源是交大校园论坛，底层是 Discourse。全站强制登录，没有匿名数据面；登录走 jAccount SSO。第三方客户端有两条路：带站点 Cookie，或用 Discourse 的 User API Key。
+水源是交大校园论坛，基于 Discourse。全站要求登录，没有匿名数据面。登录使用 jAccount SSO。第三方客户端有两种方式：站点 Cookie 或 Discourse User API Key。
 
-**TL;DR**
+## 要点
 
-- 能拿到：主题/楼层、分类/标签、搜索、通知、私信、收藏、个人资料、站点结构、全站统计。
-- 需要：本人 jAccount 登录；或 `read`/`write` scope 的 User API Key。
-- 最大的坑：站点没有 User API Key 管理界面，key 丢了只能找管理员；`write` scope 也不含取消点赞；匿名/RSS/爬虫全部被拦。
+- 可获取：主题与楼层、分类与标签、搜索、通知、私信、收藏、个人资料、站点结构、全站统计。
+- 前置：本人 jAccount 登录，或具有 `read`/`write` scope 的 User API Key。
+- 注意：站点没有 User API Key 管理界面，key 丢失后只能联系管理员；`write` scope 不含取消点赞；匿名请求、RSS 和爬虫均被拦截。
 
 ---
 
@@ -33,7 +33,7 @@
 | 会话 Cookie | `_forum_session` + `_t`（remember-me，长效；具体时长未长期验证） |
 | 写操作 CSRF | Cookie 路径需要 `X-CSRF-Token`（来自 `GET /session/csrf`）；User API Key 路径不需要 |
 
-水源的 SSO 用的是**水源自己注册的 jAccount 应用**。你不是 OAuth client，不持有 client_secret，只是让用户在受控窗口里完成一次浏览器登录。`[实测 2026-09-13]`
+水源的 SSO 使用水源自己注册的 jAccount 应用。你不是 OAuth 客户端，也不持有 client_secret，只让用户在受控窗口中完成一次浏览器登录。`[实测 2026-09-13]`
 
 ---
 
@@ -79,7 +79,7 @@ GET https://shuiyuan.sjtu.edu.cn/user-api-key/new
 
 - RSA 2048 位密钥对；私钥只留在本机内存/加密存储。
 - `scopes`：`read` 或 `read,write`。`write` 授权页会明确写「发布、编辑和删除内容」。
-- **不要带 `auth_redirect`**。不带时，站点在页面内直接展示加密 payload，用户复制回应用。2026-09-14 用「不带」跑通了完整链路；09-13 带 `auth_redirect` 的失败与它的差异没有做 A/B，因此不能断言这是唯一原因。`[实测 2026-09-14，未做 A/B]`
+- **不要带 `auth_redirect`**。不带时，站点在页面内直接展示加密 payload，用户复制回应用。2026-09-14 在不带 `auth_redirect` 的情况下完成了完整链路；09-13 带 `auth_redirect` 的请求失败，但两者差异没有做 A/B，因此不能断言这是唯一原因。`[实测 2026-09-14，未做 A/B]`
 - `application_name` 不是白名单条件；`Dela` 和 `OpenClaw Shuiyuan Skill` 都能正常展示授权页。`[实测]`
 - 用户完成授权后，页面展示一段 base64 密文和「复制密钥」按钮。
 
@@ -121,7 +121,7 @@ User-Api-Client-Id: <client_id>
 - 客户端必须自己持久化 key，并提供撤销；否则 key 变成无法管理的休眠凭据。
 - 如果授权后 payload 没被捕获，这个 key 无法解密，只能找站点管理员清理。
 
-### 2.3 两条路怎么选
+### 2.3 两种方式如何选择
 
 | 维度 | Cookie 会话 | User API Key |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ User-Api-Client-Id: <client_id>
 
 2026-09-15 用 `read` key 普查了 17 个端点（其中 16 个只读 + 1 个写端点 `PUT /notifications/mark-read`）；除 mark-read 在 read scope 下 403 外，只读端点均 200。`[实测]`
 
-| 端点 | 能拿到什么 | 备注 |
+| 端点 | 内容 | 备注 |
 | --- | --- | --- |
 | `GET /session/current.json` | 当前用户对象（实测 89 字段）：`username`、`name`、`unread_notifications`、`unread_private_messages`、`admin` 等 | 验证 key/会话 |
 | `GET /latest.json` | 30 个 topic/页 + `topic_list.more_topics_url` | 最新主题 |
@@ -283,22 +283,22 @@ function nextTopicsPath(moreUrl: string | null): string | null {
 
 ---
 
-## 7. 坑
+## 7. 常见问题
 
 1. **匿名什么都拿不到**：`login_required`，Googlebot/RSS 也被拦。不要设计「先匿名抓公开数据」的降级。
-2. **User API Key 不是站点许可**：水源协议要求书面许可；先合规，再写代码。
+2. **User API Key 不等于站点许可**：水源协议要求书面许可。先确认许可，再开发。
 3. **站点没有 key 管理界面**：payload 丢了就是休眠 key；客户端必须自己撤销。
 4. **`403` 多义**：没登录、key 失效、scope 不够、重复点赞、不能取消点赞，全是 403。看 body，不要一律重新授权。
 5. **`write` 不含取消点赞**：点赞前想清楚；取消只能网页端。
 6. **标签用中文名**：`/tag/精品.json` 可以，slug 形态 404。
 7. **分类+标签不能组合过滤**：`?tag=` 被忽略；要么分类，要么标签。
-8. **`categories.json` 不是全树**：完整树在 `site.json`；`include_subcategories=true` 不生效。
+8. **`categories.json` 只包含顶级分类**：完整分类树在 `site.json`；`include_subcategories=true` 不生效。
 9. **`tags` 是对象**：按字符串处理会得到 `[object Object]`。
 10. **点赞数在 `actions_summary`**：不在顶层；`count=0` 时条目可能缺省。
 11. **`more_topics_url` 要规范化**：补 `.json`、限制同源、处理 `page=0`。
 12. **`_t` 生命周期未长期验证**：不要假设永久；每次使用前探活。
 13. **媒体也受登录保护**：帖子图片匿名请求会破图；用带会话/API key 的代理加载，并校验 MIME。
-14. **AI 摘要标志不等于可用**：`summarizable`/`has_cached_summary` 只说明站点开了能力，摘要端点未验证。
+14. **AI 摘要标志不代表接口可用**：`summarizable`/`has_cached_summary` 只说明站点启用了相关能力，摘要端点尚未验证。
 15. **不要高频轮询**：阈值未知；分钟级 + 退避。
 
 ---

@@ -43,7 +43,7 @@
 
 | 格式 | 来源 | 注意 |
 | --- | --- | --- |
-| Unix 秒 | Open API、InfoPlus、数据资源 API | 不是毫秒 |
+| Unix 秒 | Open API、InfoPlus、数据资源 API | 单位为秒，不是毫秒 |
 | Unix 毫秒 | 课堂视频转写 `bg`/`ed` | 除 1000 得秒 |
 | ISO 8601 | Canvas `due_at`、邮件日期 | 带 `Z` 就是 UTC |
 

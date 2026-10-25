@@ -9,19 +9,19 @@
 | 最后验证 | 2026-09-15 |
 | 证据等级 | A（Canvas 官方文档 + Dela 实测） |
 
-Canvas 是交大教学平台，底层是 Instructure Canvas LMS。它提供标准的 REST API，个人 Access Token 几分钟就能拿到，是最适合做第一个校园工具的数据源。
+Canvas 是交大教学平台，底层为 Instructure Canvas LMS。它提供标准 REST API，个人 Access Token 几分钟即可取得，适合作为第一个校园工具的数据源。
 
-**TL;DR**
+## 要点
 
-- 能拿到：课程、学期、作业、提交、文件/文件夹、模块、讨论/公告、测验、页面、教学大纲。
-- 需要：个人 Access Token。头像 → 设置 → 「允许融入使用的外部软件」→「+ 创建新的访问许可证」。（不同 Canvas 版本的中文翻译可能不同，以你看到的界面为准。）
-- 最大的坑：`per_page` 被静默限制为 50；401 可能是单课无权限而不是 Token 失效；文件下载是 302 到 S3，第二段不能带 Authorization。
+- 可获取：课程、学期、作业、提交、文件与文件夹、模块、讨论与公告、测验、页面、教学大纲。
+- 前置：个人 Access Token。头像 → 设置 → 「允许融入使用的外部软件」→「+ 创建新的访问许可证」。不同 Canvas 版本的中文翻译可能不同，以实际界面为准。
+- 注意：`per_page` 上限为 50；401 可能是单课无权限，不一定是 Token 失效；文件下载经 302 跳转到 S3，第二段不能带 Authorization。
 
 ---
 
 ## 1. 数据清单
 
-| 对象 | 粒度 | 能拿到什么 | 历史范围 | 权限 |
+| 对象 | 粒度 | 内容 | 历史范围 | 权限 |
 | --- | --- | --- | --- | --- |
 | 课程 Course | 每门课 | id、名称、课程代码、学期、选课状态、成绩字段、颜色 | 全部历史课程 | 本人选课 |
 | 学期 Term | 每学期 | 名称（如 `2026-2027 Fall`）、起止 | 全部 | 随课程返回 |
@@ -35,7 +35,7 @@ Canvas 是交大教学平台，底层是 Instructure Canvas LMS。它提供标�
 | 页面 Page | 每个页面 | 标题、正文 HTML、URL | 全部 | 本人课程 |
 | 教学大纲 | 每门课 | HTML，多为空或一个 PDF 链接 | 全部 | 本人课程 |
 
-拿不到的：
+无法获取：
 
 - 课堂录像不在 Canvas 文件接口里，走独立的[课堂视频](Classroom-Video)平台。
 - 其他同学的提交、成绩、讨论草稿。
@@ -209,7 +209,7 @@ Base URL：`https://oc.sjtu.edu.cn/api/v1`
 }
 ```
 
-- `folders` 返回**全课程扁平列表**，不是树。用 `parent_folder_id` 自己组树；根为 `null`，根名固定 `course files`。
+- `folders` 返回全课程扁平列表。用 `parent_folder_id` 组树；根为 `null`，根名固定为 `course files`。
 - `files` 可以整课平铺，也可以按文件夹列；字段一致。
 - `display_name` 是界面名（中文常见），`filename` 是原始文件名。
 - `thumbnail_url`、`media_entry_id` 实测基本为 `null`。
@@ -304,7 +304,7 @@ GET Location                                    不要带 Authorization
 
 关键点：
 
-- **用 `redirect: 'manual'` 拿 `Location`**。这样签名 URL 不经过 fetch 的自动重定向、不进入渲染层，也方便流式/重试。不要依赖不同运行时对跨源重定向的 `Authorization` 处理——它们的实现并不一致。
+- **用 `redirect: 'manual'` 拿 `Location`**。这样签名 URL 不经过 fetch 的自动重定向、不进入渲染层，也方便流式/重试。不要依赖不同运行时对跨源重定向的 `Authorization` 处理。不同运行时的实现并不一致。
 - 第二段请求**不带** Canvas Token。预签名 URL 自己就是凭据。
 - 预签名 URL 有效期 1 小时（`X-Amz-Expires=3600`），不要存库、不要落日志、不要发给模型。
 - `verifier` 下载 URL 长期稳定，可以缓存；S3 链接不能缓存。
@@ -344,7 +344,7 @@ async function downloadCanvasFile(fileId: number, token: string, target: string)
 }
 ```
 
-真实项目里应该流式写入临时文件、校验后 rename，而不是整文件读进内存；上面只是展示协议形状。
+生产代码应流式写入临时文件，校验后再 rename。上面的示例只展示协议形状，没有处理大文件内存占用。
 
 ---
 
@@ -358,7 +358,7 @@ async function downloadCanvasFile(fileId: number, token: string, target: string)
 
 ---
 
-## 7. 坑
+## 7. 常见问题
 
 1. **`per_page` 超过 50 无效**：必须跟 `Link`，不能信任请求参数。
 2. **401 不一定是 Token 失效**：单课 401 可能只是无权限；先验证 profile。
@@ -371,7 +371,7 @@ async function downloadCanvasFile(fileId: number, token: string, target: string)
 9. **`due_at` 是唯一 DDL**：没有 due 的作业就是没有 DDL，不要用课程结束时间或考试时间猜。
 10. **文件下载 302 到 S3**：第二段不能带 Authorization，预签名 URL 是凭据。
 11. **大文件**：教材 PDF 可到 96 MB；要流式、校验、限速。
-12. **`quizzes` 可能 404**：功能未开，不是整站错误。
+12. **`quizzes` 可能返回 404**：功能未开启，不要视为整站错误。
 13. **`activity_stream` 收录时效不明**：不要拿它做实时通知。
 
 ---
@@ -417,11 +417,11 @@ const current = courses.filter((c) => c.term?.name === latestTerm);
 ## 10. 证据与来源
 
 - 课程/作业/提交/文件/模块/讨论字段与行为：`[实测 2026-09-10、2026-09-15，本人账号，5 学期 48 门课]`
-- `per_page=50`、401 双义、S3 302/1h、96MB：`[实测 2026-09-10]`
+- `per_page=50`、401 的两种含义、S3 302 与 1 小时签名、96MB：`[实测 2026-09-10]`
 - 讨论回复 201：`[实测 2026-09-15]`
 - Canvas REST API 上游文档：`[官方 2026-10-25]` `https://canvas.instructure.com/doc/api/`
 - 交大实例文档：`[官方 2026-10-25]` `https://oc.sjtu.edu.cn/doc/api/index.html`
 
 ## 变更记录
 
-- 2026-10-25：首版。基于 `docs/sjtu-apis.md` 的 Canvas 实测记录重写，补齐端点表、字段语义、下载链路和坑。
+- 2026-10-25：首版。基于 `docs/sjtu-apis.md` 的 Canvas 实测记录重写，补齐端点表、字段语义、下载链路和常见问题。

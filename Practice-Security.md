@@ -79,7 +79,7 @@
 | Open API | 按 scope 使用；不要用别人的 clientId；不要把 Token 放 URL 里分享 |
 | 数据资源 API | 只能用于申请时声明的用途和获批字段；不得直接或变形后提供给第三方 `[官方]` |
 | InfoPlus | User Token 代表用户，System Token 代表应用；不能互相替代；写流程要用户确认 |
-| Canvas | 个人 Token 适合本人；多用户应用走 Developer Key + OAuth；课堂录像不是 Canvas 文件，不要混淆 |
+| Canvas | 个人 Token 适合本人；多用户应用走 Developer Key + OAuth；课堂录像属于课堂视频平台，不在 Canvas 文件接口中 |
 | 水源 | 非官方客户端/脚本/API/RSS 需**事先书面许可**；没有许可不要发布第三方客户端；不要批量抓取/重新分发 |
 | 课堂视频 | 只读；不要上报观看记录/伪造进度；不要重新分发录像 |
 | 教学信息服务网 | 只读本人数据；不要自动选课/抢课；不要高频请求 |
