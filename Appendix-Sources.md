@@ -28,6 +28,11 @@
 | 致远一号 | 模型、端点、配额、校园网限制 | [打开](https://claw.sjtu.edu.cn/guide/sjtu-api/) |
 | Canvas（交大） | 课程/文件/作业入口 | [打开](https://oc.sjtu.edu.cn/) |
 | Canvas API（交大实例） | REST 文档 | [打开](https://oc.sjtu.edu.cn/doc/api/index.html) |
+| 选课社区 | 课程点评入口 | [打开](https://course.sjtu.plus/) |
+| JCourse API 参考（站点自有） | 选课社区端点、字段、分页、错误码、API Key | [打开](https://github.com/SJTU-jCourse/next/blob/main/skills/jcourse/references/api.md) |
+| 传承·交大 | 课程资料入口、条款、上传规范 | [打开](https://share.dyweb.sjtu.cn/) |
+| 第二课堂 | 校园活动入口 | [打开](https://activity.sjtu.edu.cn/) |
+| 第二课堂（校内通知） | 平台启用与使用说明 | [打开](https://www.sjtu.edu.cn/tg/20240418/196322.html) |
 | 交大视频 | 课堂录像入口 | [打开](https://v.sjtu.edu.cn/) |
 | 水源社区 | 站点与协议 | [打开](https://shuiyuan.sjtu.edu.cn/)、[打开](https://shuiyuan.sjtu.edu.cn/tos) |
 | 教学信息服务网 | 课表/成绩入口 | [打开](https://i.sjtu.edu.cn/) |
@@ -61,6 +66,8 @@
 | `Okabe-Rintarou-0/SJTU-Canvas-Helper` | Canvas 桌面客户端、MCP 暴露方式 | [打开](https://github.com/Okabe-Rintarou-0/SJTU-Canvas-Helper) |
 | `dajiaohuang/shuiyuan-mcp` | 水源搜索/读取/用户/频道的 MCP 工具 | [打开](https://github.com/dajiaohuang/shuiyuan-mcp) |
 | `1357310795/TboxWebdav` | Pan 私有 API/UserToken/WebDAV | [打开](https://github.com/1357310795/TboxWebdav) |
+| `SJTU-jCourse/next` | 选课社区站点与 API 实现、API Key 机制 | [打开](https://github.com/SJTU-jCourse/next) |
+| `SJTU-Geek/sjtu-mcp-contrib` | 第二课堂端点、`method` 枚举、报名表 tag | [打开](https://github.com/SJTU-Geek/sjtu-mcp-contrib) |
 | `SJTU-HPC/SJTU-SLURM-Skill` | HPC/Slurm 的 Agent 封装 | [打开](https://github.com/SJTU-HPC/SJTU-SLURM-Skill) |
 
 ## 内部资料
@@ -75,6 +82,7 @@
 | `Dela/src/main/mail/*` | IMAP/SMTP、同步、MIME |
 | `Dela/src/main/campus.ts` | 校园会话、登录窗、Cookie 持久化 |
 | `Dela/docs/DEVELOPMENT.md` | 课堂视频、安全边界、架构约定 |
+| 2026-10-26 三站实测（以只读为主，未入库） | 选课社区、传承·交大、第二课堂的端点、字段与错误形态 |
 
 ## 怎么用这些来源
 
@@ -87,3 +95,4 @@
 ## 变更记录
 
 - 2026-10-25：首版。把原来的 129 条链接索引收敛成「来源 + 它支持什么」。
+- 2026-10-26：补选课社区、传承·交大、第二课堂的官方入口与社区实现。

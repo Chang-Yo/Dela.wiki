@@ -11,6 +11,8 @@
 | 水源匿名 JSON / RSS | 2026-09-13 | 匿名 403 `not_logged_in`；`latest.rss` 302 | 登录 + User API Key | `[实测]` |
 | 水源 `discourse-reactions` | 2026-09-21 | 插件未安装，全部变体 404 | 无第三方 REST 端点 | `[实测]` |
 | 水源网页端 key 管理 | 2026-09-15 | 偏好设置无 User API Key 列表/撤销 | 客户端自行 `POST /user-api-key/revoke` | `[实测]` |
+| 传承旧 API 域名 `api.beta.share.dyweb.sjtu.cn` | 2026-10-26 | TLS 握手失败（域名不可用） | `api-v2.share.dyweb.sjtu.cn` | `[实测]` |
+| 选课社区 `/user/settings` | 2026-10-26 | 404，含 5 个近似路径 | 无；不要依赖该路径 | `[实测]` |
 
 ## 2. 不推荐 / 行为限制
 
@@ -50,4 +52,4 @@
 
 ---
 
-最后复核：2026-10-25。
+最后复核：2026-10-26。

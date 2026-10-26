@@ -1,10 +1,10 @@
 # 分页、限流与错误
 
-校园接口的差异主要集中在三处：翻页、限流和错误判断。这页归纳五个平台的通用模式，各平台页只写差异。
+校园接口的差异主要集中在三处：翻页、限流和错误判断。这页归纳多个平台的通用模式，各平台页只写差异。
 
-相关：[Canvas](Canvas)、[Timetable](Timetable)、[Shuiyuan](Shuiyuan)、[Classroom-Video](Classroom-Video)、[Open API](Open-API)。
+相关：[Canvas](Canvas)、[Timetable](Timetable)、[Shuiyuan](Shuiyuan)、[Classroom-Video](Classroom-Video)、[Open API](Open-API)、[选课社区](Course-Community)、[第二课堂](Activity)、[传承·交大](Share)。
 
-## 1. 五种分页
+## 1. 分页模型
 
 | 平台 | 分页方式 | 关键字段 | 注意 |
 | --- | --- | --- | --- |
@@ -13,6 +13,9 @@
 | 数据资源 API | `first` + `offset` | `first`、`offset`、`total` | `offset` 最大 200；`first` 是起始位置，默认 1 |
 | 课堂视频 | `page.pageIndex` + `page.pageSize` | `pageCount`、`records` | 空页可能返回 `records: null`；后续页不能用零总数清空 |
 | 水源 | `more_topics_url` 或 `page` | `more_topics_url`、`grouped_search_result` | URL 要补 `.json`；搜索用 `page`，主题流用 more URL |
+| 选课社区 | `page` + `page_size` | `items`、`total`、`page`、`page_size` | 默认 20；数组参数重复 key |
+| 第二课堂 | `page` + `per_page` | `data[]` + 顶层 `total` | 总数不在分页对象里 |
+| 传承·交大 | 无分页 | `data.classes`、`data.unarchived` | 一次返回整门课，约 780 KB；按班级切片 |
 
 ### Canvas：Link 头
 
@@ -80,6 +83,8 @@ async function listAll<T>(
 | HTTP 200 + `entities: []` | 真的没有数据 | 显示空状态，保留旧缓存 |
 | HTTP 200 + `errno != 0` | 业务错误 | 按 `errno` 处理，不要看 HTTP 200 就当成功 |
 | HTTP 200 + `records: null` | 课堂视频空页 | 只在第一页且明确零记录时当空；否则报错 |
+| HTTP 200 + `success: false` | 传承业务失败 | 读 `message`，不要看 HTTP |
+| HTTP 200 + `code: 401` | 第二课堂未登录 | 按登录失效处理 |
 | HTTP 200 + HTML | 登录页/错误页 | 按登录失效或接口变化处理 |
 | HTTP 302 | 登录失效/重定向 | 不要自动跟随到外域；重新登录 |
 | HTTP 401 | 未认证或无权访问 | 先探活；区分全局失效和单资源无权限 |
@@ -101,6 +106,9 @@ async function listAll<T>(
 | Canvas | HTTP 2xx + JSON | HTTP 4xx/5xx + JSON errors | 401 body 是中文 |
 | 水源 | HTTP 2xx + JSON | HTTP 4xx + `errors[]` | 403 多义 |
 | 课堂视频 | `ok: true` / `code: null` | `ok: false` / `dataOk: false` / `status != 200` | 未登录可能是空列表 |
+| 选课社区 | HTTP 2xx + JSON | HTTP 4xx + `{"error": "..."}` | 401/403/429 语义不同 |
+| 第二课堂 | `code: 200` | `code: 401/404` + `message_key` | HTTP 始终 200 |
+| 传承·交大 | `success: true` | `success: false` + `message` | HTTP 401 也是这个信封 |
 
 写一个统一的 `ApiError`：
 
@@ -162,6 +170,8 @@ async function withRetry<T>(
 - Canvas：`X-Rate-Limit-Remaining` 600，`X-Request-Cost` 按请求扣减。`[实测]`
 - 水源：没有暴露 `X-RateLimit-*`；触发时看 `Retry-After`。`[实测]`
 - 课堂视频：未观察到限流；不要压测。
+- 选课社区：投票有每日上限，超限 429；其他接口未观察到明确限流。`[实测 2026-10-26]`
+- 第二课堂、传承：未观察到明确限流；按小时级刷新，不要轮询。
 - 通用：同步多门课串行或 2–3 并发；不要每门课开 10 个请求。
 
 ---
@@ -205,6 +215,9 @@ async function withRetry<T>(
 8. 写超时当失败：可能已经成功；先查状态。
 9. 并发轰炸：串行/小并发，读 `Retry-After`。
 10. 日志泄露凭据：路径 query、错误对象、堆栈都可能带 token。
+11. 只看 HTTP 状态：第二课堂 200 + `code: 401`，传承 200 + `success: false`，都要读 body。
+12. 把对象当数组：传承 `/material` 返回 `{classes, unarchived}`，不是数组。
+13. 没有分页却按页拉：传承一次返回整门课，不要自己拼 `page`。
 
 ## 8. 证据
 
@@ -212,7 +225,9 @@ async function withRetry<T>(
 - 水源 more URL/搜索分页/403 多义：`[实测 2026-09-15/21]`
 - 课堂视频 `records: null`、分页：`[实测 2026-10-06]`
 - Open API/数据资源 API/InfoPlus 错误码与分页：`[官方 2026-10-25]`
+- 选课社区分页/错误码、第二课堂 `total`、传承无分页：`[实测 2026-10-26]`
 
 ## 变更记录
 
 - 2026-10-25：首版。抽取五个平台的分页、限流、错误模式。
+- 2026-10-26：补选课社区、第二课堂、传承·交大的分页与错误信封。

@@ -3,19 +3,20 @@
 | 项 | 值 |
 | --- | --- |
 | 平台 | `jaccount.sjtu.edu.cn`、`*.sjtu.edu.cn` |
-| 认证 | OAuth 2.0 / OIDC；校园 Web 会话 Cookie |
+| 认证 | OAuth 2.0 / OIDC；校园 Web 会话 Cookie；站点令牌；站点 API Key |
 | 数据方向 | 身份、授权；会话型接口的读写取决于目标站点 |
-| 难度 | OAuth：高（需单位申请）；校园会话：中（需人工登录） |
-| 最后验证 | 2026-10-25 |
+| 难度 | OAuth：高（需单位申请）；校园会话/站点令牌：中（需人工登录） |
+| 最后验证 | 2026-10-26 |
 | 证据等级 | A（官方文档 + Dela 实测） |
 
-> 本页官方结论统一于 2026-10-25 核对；下面不再逐条重复日期。
+> 本页官方结论统一于 2026-10-25 核对；站点令牌与站点 API Key 部分于 2026-10-26 补充。下面不再逐条重复日期。
 
-交大的登录方式主要有三类：
+交大的登录方式主要有四类：
 
 - **OAuth 2.0 / OIDC**：面向正式应用。需要 `clientId` 和 `clientSecret`，由单位或教职工申请。
 - **校园 Web 会话**：面向个人工具。用户在受控窗口中登录一次，后续请求带目标站点的 Cookie。Dela 的课表和课堂视频使用这种方式。
-- **普通授权 + 站点自己的 API Key**：水源是特例。授权窗口只负责登录，数据面使用 User API Key（`User-Api-Key` 头），不通过 Cookie 直调。详见[水源社区](Shuiyuan)。
+- **站点令牌**：用户登录后，站点前端签发一个 token，后续请求放在 `Auth` 或 `Authorization: Bearer` 头里。第二课堂、传承·交大使用这种方式；它比 Cookie 更适合桌面客户端，但仍是本人会话。
+- **站点 API Key**：水源、选课社区。用户在站点里生成 Key，数据面带 `User-Api-Key` 或 `Authorization: Bearer`，不通过 Cookie 直调。详见[水源社区](Shuiyuan)、[选课社区](Course-Community)。
 
 选择方式：
 
@@ -24,6 +25,9 @@
 | 正式网站或应用，需要用户授权 | OAuth 2.0 / OIDC | clientId、clientSecret、scope、回调地址 |
 | 个人工具，读取课表或录像 | 校园 Web 会话 | 一个持久 Session、一个登录窗口、探活接口 |
 | 水源阅读器或搜索 | User API Key（授权窗登录后绑定） | 站点书面许可和 `read` key |
+| 查课程评价、给分 | 站点 API Key | 选课社区账号和 Key |
+| 查往年资料 | 站点令牌 | jAccount 登录后读取站点 token |
+| 查校园活动 | 站点令牌 | jAccount 登录后读取站点 token |
 | 读取本人邮件 | 标准协议 | 邮箱地址和密码 |
 | 实验室或社团应用，需要校园数据 | OAuth + Open API | 单位挂靠、scope 审批 |
 
@@ -205,7 +209,23 @@ Dela 的做法（`src/main/campus.ts`，可作参考）：
 | 教学信息服务网 | 拉一次当前学期课表 | 返回 `kbList` JSON |
 | 课堂视频 | `GET /cloud-rbac/authority/me` | `code === '0'` 且 `result.user` 存在 |
 | 水源 | `GET /session/current.json` | 返回 `current_user.username` |
+| 第二课堂 | `GET /api/v1/profile` | body `code === 200` 且 `data.id` 存在 |
+| 传承·交大 | `GET /api/v1/material-type` | HTTP 200 且 `success === true` |
+| 选课社区 | `GET /api/auth/me` | HTTP 200 且返回 `id` |
 | Pan | 调一个只读空间接口 | 无公开文档，未验证 |
+
+### 站点令牌
+
+有的站点不把 API 会话放在 HttpOnly Cookie 里。登录成功后，前端把 token 写进 localStorage，再由页面脚本放进请求头。实测到的两种：
+
+| 站点 | 存储键 | 请求头 | 未登录表现 |
+| --- | --- | --- | --- |
+| 第二课堂 | `IMPSA-Token` | `Authorization: Bearer <token>` | HTTP 200 + body `code: 401` |
+| 传承·交大 | `token` | `Auth: <token>` | HTTP 401 + `success: false` |
+
+获取方式：在受控窗口打开站点，让用户完成 jAccount 登录，然后在同一窗口里读 `localStorage`；不要要求用户手工复制。`[实测 2026-10-26]`
+
+这种 token 对页面脚本可读，和 HttpOnly Cookie 不同。客户端拿到后按密码级凭据加密保存，不要写进 URL、日志或分享配置。退出登录或站点改版后，旧 token 可能立即失效，也可能留到过期；不要假设撤销语义。
 
 ### 失效表现
 
@@ -218,11 +238,15 @@ Dela 的做法（`src/main/campus.ts`，可作参考）：
 | 401 / 403 | 可能是登录失效，也可能是无权限 | 结合探活接口判断；不要一律清 Token |
 | 空列表 / 空响应 | 课堂视频未登录时常见 | 先探活；不要把空当成「没有数据」 |
 | 水源 403 `not_logged_in` | 未登录 | 重新登录或检查 Cookie |
+| 第二课堂 HTTP 200 + `code: 401` | 站点令牌失效 | 重新登录；不要按 HTTP 状态判断 |
+| 传承 HTTP 401 + `success: false` | 站点令牌缺失或过期 | 重新登录 |
+| 选课社区 401 `{"error":"unauthorized"}` | Key 无效或没带上 | 重新生成 Key 或补请求头 |
 
 ### CSRF
 
 - 水源 **Cookie 路径**的写操作按 Discourse 规范需要 `X-CSRF-Token`，从 `GET /session/csrf` 取（该端点匿名可用）。本次只验证了取 token，没有实测 Cookie 写操作。`[上游]`
 - 水源 **User API Key 路径**的写操作不需要 CSRF；只带 `User-Api-Key` 和 `User-Api-Client-Id` 即可。`[实测 2026-09-15]`
+- 选课社区 **API Key 路径**的写操作不需要 CSRF；浏览器会话路径仍可能要求。`[官方]`
 - 其他站点的写操作先假设需要 CSRF，直到你验证不需要。
 
 ### 存储与撤销
@@ -245,6 +269,9 @@ Dela 的做法（`src/main/campus.ts`，可作参考）：
 6. **假设 SSO 登出会全局登出**：jAccount 登出只影响当前应用。
 7. **把 clientSecret 放进前端**：OAuth 授权码换 Token 必须在后端做；桌面/移动应用也应把 secret 放在主进程或服务端，不暴露给渲染层。
 8. **用 password grant**：官方文档仍列了资源所有者密码模式，但长期方案应该用授权码 + refresh token，不要把用户密码交给应用。
+9. **HTTP 200 就认为登录成功**：第二课堂未登录也是 200，要看 body 的 `code`。
+10. **把 `Auth` 写成 `Authorization: Bearer`**：传承只认 `Auth`，换头会 401。
+11. **把 API Key 当只读**：选课社区的 Key 能发点评、投票、改选课记录。
 
 ---
 
@@ -324,7 +351,10 @@ if (response.redirected) throw new Error('登录已失效，请重新登录');
 - 水源 SSO 跳转、`_forum_session`/`_t`、User API Key、CSRF 差异：`[实测 2026-09-13/15，内部实测记录未入库；实现见 Dela src/main/shuiyuan/*]`
 - 课堂视频只需要 Cookie：`[实测 2026-10-06，内部实测记录未入库；实现见 Dela src/main/vsjtu/*]`
 - 校园会话持久化、登录窗、探活：`[实测 2026-09，Dela src/main/campus.ts]`
+- 第二课堂、传承的站点令牌、未登录响应与探活：`[实测 2026-10-26，本人账号，只读]`；记录未入库，见[第二课堂](Activity)、[传承·交大](Share)。
+- 选课社区 API Key、401 与 CSRF 差异：`[官方/实测 2026-10-26，本人 Key，只读]`，见[选课社区](Course-Community)。
 
 ## 变更记录
 
 - 2026-10-25：首版。合并 jAccount OAuth/OIDC、校园 Web 会话、申请现实三部分。
+- 2026-10-26：补站点令牌（第二课堂、传承）与站点 API Key（选课社区）；增加对应探活、失效表现和 CSRF 说明。

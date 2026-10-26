@@ -91,38 +91,19 @@
 
 ## 发布流程
 
-当前有两份拷贝：
+当前 `Dela.wiki/` 是唯一真源，也是 GitHub Wiki 的发布仓库：
 
-- `Dela/wiki/`：产品仓库里的编辑源，走 PR 评审。
-- `Dela.wiki/`：GitHub wiki 仓库，发布用。
+- `Dela.wiki/`：直接编辑；提交并 push 后即发布。
+- 产品仓库当前没有同步的 `Dela/wiki/` 副本；不要按旧路径找文件。
 
-约定：
+发布步骤：
 
-1. 在 `Dela/wiki/` 改，PR 评审。
-2. 合并后同步到 `Dela.wiki/`；两边内容应逐字节一致。
-3. 只改 `Dela.wiki/` 的热修，必须回灌 `Dela/wiki/`，否则下次同步会覆盖。
+1. 在 `Dela.wiki/` 改，按上面的页面契约自检。
+2. 运行 `git -C Dela.wiki diff --check`，确认没有空白错误。
+3. 提交，`git -C Dela.wiki push origin master`。
+4. 打开对应页面，确认渲染、站内链接和代码块正常。
 
-当前没有 `scripts/wiki-publish.ts`，用仓库根目录下的两条命令即可：
-
-```powershell
-# 1. 同步（会覆盖 Dela.wiki 里的同名页面）
-Copy-Item -Path 'Dela/wiki/*.md' -Destination 'Dela.wiki/' -Force
-
-# 2. 校验：逐文件 SHA-256，必须全部一致
-$src = Get-ChildItem 'Dela/wiki' -File -Filter '*.md'
-$bad = @()
-foreach ($f in $src) {
-  $other = Join-Path 'Dela.wiki' $f.Name
-  if (-not (Test-Path $other)) { $bad += "missing $($f.Name)"; continue }
-  if ((Get-FileHash $f.FullName -Algorithm SHA256).Hash -ne
-      (Get-FileHash $other -Algorithm SHA256).Hash) { $bad += "differs $($f.Name)" }
-}
-if ($bad) { $bad } else { 'in sync' }
-```
-
-发布前再看一眼 `git -C Dela.wiki status --short`，确认新增/删除符合预期。旧页从未发布过，所以当前不需要建 stub；如果以后页面已经发布再重命名，按[阅读约定](Conventions)保留 stub。
-
-如果你更希望 `Dela.wiki/` 作为唯一真源，也可以，但 PR 评审会难很多；先保持现状，等页面稳定再决定。
+如果以后恢复产品仓库镜像，再按「编辑源 + 发布副本」双份流程同步，并在两边逐文件比对；恢复前不要在两处各改一份。
 
 ## 风格
 
@@ -147,4 +128,4 @@ if ($bad) { $bad } else { 'in sync' }
 
 ---
 
-最后复核：2026-10-25。
+最后复核：2026-10-26。
